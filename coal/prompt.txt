@@ -1,0 +1,2 @@
+❯ Create a 3d html excursion of a coal mine with ability to free move the camera with wasd and mouse. Use for reference @coal.png . Include elevator and all buildings seen on reference picture so I can fly and navigate the mine up and down from the land top to the multiple levels down, the pit, a two hundred yard long coal face,  three feet, six inches high from floor to roof
+❯ if you need blender - /home/ruslan/blender-5.2.1-linux-x64
