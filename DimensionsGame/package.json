@@ -1,0 +1,13 @@
+{
+  "name": "dimensions-game",
+  "private": true,
+  "type": "module",
+  "description": "Procedural six-dimension WebGPU world. Build tooling only; the deliverable is index.html.",
+  "scripts": {
+    "build": "node tools/build.mjs --min"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0",
+    "terser": "^5.36.0"
+  }
+}
