@@ -1,0 +1,41 @@
+// ===================================================================
+// 100 yards: old hand-got workings (pillar and stall) and the stables
+// ===================================================================
+const Y1 = LEVEL_Y[1], R1 = {}, L1H = 2.05;
+R1.inset = road([-7.6, 0], [8, 0], Y1, 2.3, 1.7, 2.9, { lined: true, name: '100 yards inset' });
+R1.stable = road([-31, 0], [-7.2, 0], Y1, 3.1, 1.7, 3.2, { lined: true, name: 'Stables' });
+{ const X = [12, 24, 36, 48, 60], Z = [-24, -12, 0, 12, 24], hw = 1.95, f = (g) => (x, y, z) => { let a = 9; for (const q of X) a = min(a, max(abs(x - q) - hw - g, abs(z) - 26.5 - g)); for (const q of Z) a = min(a, max(abs(z - q) - hw - g, x - 62.5 - g, 7.4 - x)); return max(a, Y1 - y, y - Y1 - L1H - g * .3); }; R1.work = addAir({ d: f(0), r: f(.10), box: [7.4, Y1, -26.6, 62.6, Y1 + L1H + .1, 26.6], lined: false, amp: .22, y: Y1, name: 'Old workings' }); }
+
+function buildLevel1() {
+  const S = world.L1, g = new Mesher(), m = new Mesher(), sl = [], y = Y1, r = rng(1880), L = Object.values(R1), skin = { layer: 'brick', tint: [.92, .92, .92], sky: 0, dirt: .5, lime: .34, glow: 0 }, floorS = { layer: 'floor', tint: [1.05, 1, .95], sky: 0, dirt: .15, lime: 0, glow: 0 };
+  lineRoad(g, R1.inset, skin, floorS); lineRoad(g, R1.stable, { ...skin, lime: .90, dirt: .15, tint: [1, .98, .92] }, { layer: 'slab', tint: [1.1, 1.1, 1.05], sky: 0, dirt: .35, lime: 0, glow: 0 }); endWall(g, R1.stable, 0, 1, { ...skin, lime: .85 });
+  ringWall(g, 7.95, -1, y, 2.4, 3.0, { ...skin, lime: .25 }, R1.work); ringWall(g, -7.25, -1, y, 3.2, 3.3, { ...skin, lime: .9 }, R1.inset);
+  track(g, sl, [[2.5, CAGE_Z], [6, CAGE_Z], [10, 0], [60, 0]], y); track(g, sl, [[2.5, -CAGE_Z], [6, -CAGE_Z], [10, 0]], y); track(g, sl, [[24, 1.4], [24, 25]], y); track(g, sl, [[48, -1.4], [48, -25]], y);
+  // ---- props with lids, bars across the main road
+  const pr = [], bars = [], X = [12, 24, 36, 48, 60], Z = [-24, -12, 0, 12, 24], add = (x, z) => { if (hypot(x - 8, z) < 1.5) return; pr.push(mat4(x + r.range(-.12, .12), y - .02, z + r.range(-.12, .12), r() * TAU, r.range(.9, 1.15), L1H + .03, r.range(.9, 1.15), r.range(-.03, .03), r.range(-.03, .03))); };
+  for (const zc of Z) for (let x = 14.6; x < 61; x += 1.7) { const inX = X.some(q => abs(x - q) < 1.9); if (inX && r() < .55) continue; for (const s of [-1, 1]) if (r() < (zc === 0 ? .85 : .62)) add(x, zc + s * 1.32); if (zc === 0 && !inX) bars.push(mat4(x, y + L1H - .16, 0, PI / 2, 1, 1, 1)); }
+  for (const xc of X) for (let z = -25.4; z < 26; z += 1.8) { const inZ = Z.some(q => abs(z - q) < 1.9); if (inZ) continue; for (const s of [-1, 1]) if (r() < .60) add(xc + s * 1.34, z); }
+  addInstances(propMesh(), MAT.solid, pr, S, { chunk: 18 }); const bm = new Mesher(); bm.set({ layer: 'timber', tint: [.8, .72, .62], sky: 0, dirt: .35, lime: 0, glow: 0 }); bm.cyl([-1.72, 0, 0], [1.72, 0, 0], .085, .08, 10); const bl = []; for (const b of bars) for (const s of [-1.32, 1.32]) { const e = b.elements; pr.length; bl.push(mat4(e[12], y - .02, s, 0, 1, L1H - .22, 1)); } addInstances(bm, MAT.solid, bars, S, { chunk: 18 }); addInstances(propMesh(), MAT.solid, bl, S, { chunk: 18 });
+  // ---- wooden tubs, heaps of loose coal, tools
+  const tf = [[15.8, 0, 0], [17.4, 0, 0], [19.0, 0, 0], [31, 0, 0], [24, 8.6, PI / 2], [24, 10.2, PI / 2], [48, -17, PI / 2]], te = [[42.4, 0, 0], [44.0, 0, 0], [48, -7.5, PI / 2], [24, 19, PI / 2]]; addInstances(woodTubMesh(true), MAT.solid, tf.map(([x, z, a]) => mat4(x, y, z, a)), S); addInstances(woodTubMesh(false), MAT.solid, te.map(([x, z, a]) => mat4(x, y, z, a)), S);
+  for (const [x, z, a] of [...tf, ...te]) solidBox(x - (a ? .42 : .64), y, z - (a ? .64 : .42), x + (a ? .42 : .64), y + .9, z + (a ? .64 : .42)); for (const p of [...pr, ...bl]) { const e = p.elements; solidBox(e[12] - .08, y, e[14] - .08, e[12] + .08, y + L1H, e[14] + .08); }
+  for (const [x, z, a, b, h] of [[24, 25.6, 1.7, 1.5, .95], [48, -25.6, 1.7, 1.4, 1.05], [61.8, 0, 1.2, 1.7, 1.0], [61.6, 12, 1.3, 1.6, .7], [36, 25.8, 1.6, 1.2, .8], [12, -25.7, 1.6, 1.3, .7], [61.7, -24, 1.2, 1.7, .9], [37.4, -11.0, .8, .7, .4], [25.5, -13.2, .7, .6, .35]]) heap(m, x - a, x + a, z - b, z + b, y - .12, h, x + z, undefined, 16, 16);
+  const pick = (x, z, a, t) => { m.push().move(x, y + .02, z).rotY(a).rotZ(t); m.set({ layer: 'timber', tint: [1.1, .95, .75], sky: 0, dirt: .1, lime: 0 }); m.cyl([0, 0, 0], [0, .86, 0], .018, .016, 8); m.set(PAINT([.16, .16, .17], .3)); for (const s of [-1, 1]) m.tube([[0, .84, 0], [s * .16, .85, 0], [s * .30, .80, 0]], .016, 6); m.pop(); }, shovel = (x, z, a, t) => { m.push().move(x, y + .02, z).rotY(a).rotZ(t); m.set({ layer: 'timber', tint: [1.1, .95, .75], sky: 0, dirt: .1, lime: 0 }); m.cyl([0, .28, 0], [0, 1.0, 0], .017, .017, 8); m.cyl([0, 1.0, -.06], [0, 1.0, .06], .015, .015, 8); m.set(PAINT([.20, .20, .21], .3)); m.quad([.02, .30, -.13], [.05, 0, -.10], [.05, 0, .10], [.02, .30, .13]); m.pop(); };
+  pick(22.65, 23.6, .4, .28); shovel(25.3, 23.4, 2.6, .24); pick(46.7, -23.2, .2, .3); shovel(49.3, -23.7, 2.9, .22); pick(60.8, 1.5, 1.2, .3); shovel(60.3, -1.4, -1.0, .25); pick(35, 24.0, .3, .3);
+  // ---- flame lamps hung from the props
+  for (const [x, z] of [[10.6, 1.1], [18.5, -1.2], [27.2, 1.2], [36, -1.15], [44.8, 1.2], [53, -1.2], [60, 1.1], [22.7, 7.5], [25.2, 16], [22.8, 23], [48, 8], [49.3, -8], [46.7, -16], [49.2, -23], [36, 12.0], [36, 23], [12, -12], [12, 12], [60, 12.5], [60, -12], [36, -13], [24, -12.6], [12.8, -23], [60.4, -22.4], [30, -24], [54, 24], [42, -23.5], [18, 24], [30, 12.2], [54, -12.2]]) lampFitting(m, 'oil', x, y + 1.42, z, { power: 3.8, radius: 10, glow: .34 });
+  // ---- stables: six stalls with mangers and name boards
+  const names = ['CAPTAIN', 'SNAP', 'DUKE', 'BONNY', 'STAR', 'PRINCE'];
+  for (let i = 0; i < 6; i++) {
+    const x0 = -28.6 + i * 3.1, xc = x0 + 1.55; m.set({ layer: 'timber', tint: [.85, .75, .62], sky: 0, dirt: .25, lime: 0 }); for (const x of [x0, ...(i === 5 ? [x0 + 3.1] : [])]) { m.box(x - .07, y, .55, x + .07, y + 1.75, .69); for (let k = 0; k < 5; k++) m.box(x - .025, y + .15 + k * .23, .69, x + .025, y + .36 + k * .23, 3.05); }
+    m.box(x0 + .4, y + .62, 2.62, x0 + 2.7, y + .98, 2.66); m.box(x0 + .4, y + .62, 2.66, x0 + 2.7, y + .66, 3.06); m.set({ layer: 'timber', tint: [1.5, 1.32, .62], sky: 0, dirt: .12, lime: 0 }); m.patch(8, 6, (u, v) => { const x = mix(x0 + .15, x0 + 2.95, u), z = mix(.9, 2.95, v); return [x, y + .03 + .06 * (1 + noise3(x * 3, 1, z * 3)), z, x, z]; }, true);
+    putSign('L1', names[i], [xc, y + 1.92, 2.86], [0, 0, -1], 1.1, .24, { bg: '#3a2417', fg: '#f3e6c8', border: '#f3e6c8', up: [0, 1, 0] }); m.set({ layer: 'timber', tint: [.4, .3, .22], sky: 0, dirt: 0 }); m.box(xc - .58, y + 1.78, 2.87, xc + .58, y + 2.06, 2.95);
+    m.set(PAINT([.10, .055, .03], .1)); m.push().move(x0 + .05, y + 1.35, 1.2).rotY(PI / 2); for (let k = 0; k < 14; k++) { const a = k / 14 * TAU, b = (k + 1) / 14 * TAU; m.cyl([cos(a) * .17, sin(a) * .24, 0], [cos(b) * .17, sin(b) * .24, 0], .035, .035, 6, 0); } m.pop();
+  }
+  for (let i = 0; i < 7; i++) solidBox(-28.65 + i * 3.1, y, .55, -28.55 + i * 3.1, y + 1.32, 3.1); solidBox(-30.1, y, -2.4, -28.0, y + .72, -1.6);
+  for (const x of [-26, -20, -14]) lampFitting(m, 'bulkhead', x, y + 3.0, -.5, { power: 3.6, radius: 10 }); m.set({ layer: 'timber', tint: [1.5, 1.32, .62], sky: 0, dirt: .1, lime: 0 }); for (const [x, z, h] of [[-29.6, -1.9, 0], [-28.5, -2.1, 0], [-29.1, -2.0, .48]]) m.cbox(x, y + .24 + h, z, .95, .46, .5, .05); m.set(PAINT(TINT.galv, .3)); m.push().move(-11.0, y, -2.3).rotX(-PI / 2); m.lathe([[0, 0], [.16, 0], [.21, .34], [.19, .34], [.15, .03], [0, .03]], 18); m.pop();
+  putSign('L1', 'STABLES', [-6.95, y + 2.55, 0], [1, 0, 0], 1.3, .30, { bg: '#3a2417', fg: '#f3e6c8', border: '#f3e6c8' }); putSign('L1', 'OLD WORKINGS\nstalls 13 feet wide, pillars left to hold the roof', [7.75, y + 2.42, 0], [-1, 0, 0], 2.0, .42, { bg: '#3a2417', fg: '#f3e6c8', border: '#f3e6c8', sizes: [1.5, .9] });
+  for (const x of [-5, 5]) lampFitting(m, 'bulkhead', x, y + 2.72, 0, { power: 3.4, radius: 10 });
+  addInstances(sleeperGeo(), MAT.solid, sl, S, { chunk: 26 }); addMesh(g, MAT.solid, S); addMesh(m, MAT.two, S);
+  return buildRock(L, S, { y, h: .28, ny: 14 });
+}
